@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>期末暴衝｜讀書進度</title>
+<meta name="description" content="期末共筆讀書進度，歡迎留言督促">
+<style>
+:root{
+  --bg:#f5f1ea; --card:#fffdf8; --ink:#1e1b17; --muted:#7b7368; --line:#e6dfd3;
+  --accent:#d9480f; --accent-soft:#ffe9db; --ok:#2b8a3e; --ok-soft:#e3f5e6;
+  --l0:#ece6dc; --l1:#ffd8a8; --l2:#ffa94d; --l3:#e8590c; --l4:#7b2a8f;
+  --t0:#9a9185; --t1:#7a4a10; --t2:#5c2f00; --t3:#fff; --t4:#fff;
+  --radius:18px;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#15130f; --card:#1f1c17; --ink:#f2ede5; --muted:#a59c90; --line:#342f27;
+    --accent:#ff8a4c; --accent-soft:#3b2416; --ok:#69db7c; --ok-soft:#1b2e1f;
+    --l0:#2c2822; --l1:#5c3d14; --l2:#a8560d; --l3:#e8590c; --l4:#9c3fb3;
+    --t0:#7d7469; --t1:#ffd8a8; --t2:#fff; --t3:#fff; --t4:#fff;
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;
+  line-height:1.5; padding-bottom:env(safe-area-inset-bottom);
+}
+.wrap{max-width:760px;margin:0 auto;padding:20px 16px 80px}
+h1{font-size:34px;line-height:1.1;margin:8px 0 4px;letter-spacing:.02em;font-weight:900}
+h1 .fire{display:inline-block;transform:rotate(-8deg)}
+.sub{color:var(--muted);margin:0 0 16px;font-size:15px}
+h2{font-size:18px;margin:0 0 12px;font-weight:800}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin-bottom:14px}
+.banner{border-radius:14px;padding:12px 14px;margin-bottom:14px;font-weight:700;font-size:15px}
+.banner.nag{background:var(--accent-soft);color:var(--accent)}
+.banner.good{background:var(--ok-soft);color:var(--ok)}
+.banner a{color:inherit}
+
+/* overview */
+.overview{display:grid;grid-template-columns:132px 1fr;gap:18px;align-items:center}
+.ring{position:relative;width:132px;height:132px}
+.ring svg{transform:rotate(-90deg)}
+.ring .num{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring .num b{font-size:32px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
+.ring .num span{font-size:12px;color:var(--muted);margin-top:4px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:var(--bg);border-radius:12px;padding:10px 12px}
+.stat b{display:block;font-size:22px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.2}
+.stat span{font-size:12px;color:var(--muted)}
+.countdown{margin-top:14px;padding-top:14px;border-top:1px dashed var(--line);font-size:14px;color:var(--muted)}
+.countdown b{color:var(--accent);font-size:18px}
+.cd-row{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:8px 0;border-bottom:1px solid var(--line);align-items:baseline}
+.cd-row:last-child{border-bottom:0;padding-bottom:0}
+.cd-row:first-child{padding-top:0}
+.cd-row .nm{color:var(--ink);font-weight:700;font-size:15px}
+.cd-row .nm small{color:var(--muted);font-weight:400;font-size:12px;margin-left:6px}
+.cd-row .d{text-align:right;white-space:nowrap}
+.cd-row .pace{grid-column:1 / -1;font-size:13px}
+.cd-row.past .nm,.cd-row.past .d{opacity:.5}
+.subj-exam{display:inline-block;font-size:12px;font-weight:700;color:var(--accent);background:var(--accent-soft);border-radius:99px;padding:2px 9px;margin:-4px 0 10px}
+.exam-list label{display:grid;grid-template-columns:84px 1fr;align-items:center;gap:10px;margin-bottom:10px;font-weight:700}
+@media (max-width:420px){
+  .overview{grid-template-columns:1fr;justify-items:center}
+  .stats{width:100%}
+}
+
+/* subjects */
+.subj-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+.subj-head h2{margin:0}
+.subj-head .meta{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+.bar{height:8px;background:var(--l0);border-radius:99px;overflow:hidden;margin-bottom:14px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--l2),var(--l3));border-radius:99px;transition:width .6s}
+.vols{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:8px}
+.vol{
+  appearance:none;border:0;border-radius:14px;aspect-ratio:1;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  font:inherit;transition:transform .12s; padding:0;
+}
+.vol:active{transform:scale(.93)}
+.vol b{font-size:20px;font-weight:900;line-height:1}
+.vol small{font-size:10px;margin-top:3px;opacity:.9}
+.vol.l0{background:var(--l0);color:var(--t0)} .vol.l1{background:var(--l1);color:var(--t1)}
+.vol.l2{background:var(--l2);color:var(--t2)} .vol.l3{background:var(--l3);color:var(--t3)}
+.vol.l4{background:var(--l4);color:var(--t4)}
+body.owner .vol{outline:2px dashed transparent;outline-offset:2px}
+body.owner .vol:hover{outline-color:var(--accent)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted);margin:2px 2px 14px}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend i{width:12px;height:12px;border-radius:4px;display:inline-block}
+
+/* heatmap */
+.heat-wrap{overflow-x:auto}
+.heat{display:grid;grid-template-rows:repeat(7,14px);grid-auto-flow:column;grid-auto-columns:14px;gap:4px;width:max-content}
+.heat i{border-radius:4px;background:var(--l0)}
+.heat i.h1{background:var(--l1)} .heat i.h2{background:var(--l2)} .heat i.h3{background:var(--l3)}
+.heat i.today{outline:2px solid var(--ink);outline-offset:-1px}
+.heat-note{font-size:12px;color:var(--muted);margin-top:8px}
+
+/* timeline */
+.tl{list-style:none;margin:0;padding:0}
+.tl li{display:grid;grid-template-columns:12px 1fr;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.tl li:last-child{border-bottom:0}
+.tl .dot{width:12px;height:12px;border-radius:50%;margin-top:5px}
+.tl .what{font-weight:700;font-size:15px}
+.tl .what .arrow{color:var(--muted);font-weight:400}
+.tl .note{font-size:14px;margin-top:2px;white-space:pre-wrap;word-break:break-word}
+.tl .when{font-size:12px;color:var(--muted)}
+.empty{color:var(--muted);font-size:14px;text-align:center;padding:16px 0}
+.more{display:block;margin:10px auto 0;background:none;border:1px solid var(--line);color:var(--ink);border-radius:99px;padding:6px 16px;font:inherit;font-size:14px;cursor:pointer}
+
+/* comments */
+.giscus-hint{font-size:14px;color:var(--muted)}
+.giscus-hint code{background:var(--bg);padding:1px 5px;border-radius:5px}
+
+/* footer & owner bar */
+footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px}
+footer button{background:none;border:0;color:var(--muted);text-decoration:underline;font:inherit;cursor:pointer}
+.ownerbar{
+  position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);
+  background:var(--ink);color:var(--bg);border-radius:99px;padding:8px 8px 8px 16px;
+  display:none;gap:10px;align-items:center;font-size:14px;box-shadow:0 6px 24px rgba(0,0,0,.25);white-space:nowrap;z-index:5
+}
+body.owner .ownerbar{display:flex}
+.ownerbar button{background:var(--bg);color:var(--ink);border:0;border-radius:99px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
+
+/* dialog */
+dialog{border:0;border-radius:22px;padding:0;width:min(440px,calc(100vw - 24px));background:var(--card);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(20,16,10,.45)}
+.dlg{padding:20px}
+.dlg h3{margin:0 0 4px;font-size:20px}
+.dlg p{margin:0 0 14px;color:var(--muted);font-size:14px}
+.levels{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.levels button{border:2px solid transparent;border-radius:12px;padding:10px;font:inherit;font-weight:700;cursor:pointer}
+.levels button.sel{border-color:var(--ink)}
+.levels button:last-child:nth-child(odd){grid-column:span 2}
+textarea,input[type=text],input[type=password],input[type=date]{
+  width:100%;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:10px 12px;font:inherit;font-size:16px
+}
+textarea{min-height:72px;resize:vertical}
+.row{display:flex;gap:8px;margin-top:14px;justify-content:flex-end}
+.btn{border:0;border-radius:12px;padding:10px 18px;font:inherit;font-weight:700;cursor:pointer;background:var(--l0);color:var(--ink)}
+.btn.primary{background:var(--accent);color:#fff}
+.btn:disabled{opacity:.5;cursor:wait}
+.small{font-size:12px;color:var(--muted);margin-top:8px}
+.small a{color:var(--accent)}
+
+.toast{position:fixed;left:50%;top:16px;transform:translate(-50%,-120%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;transition:transform .25s;z-index:10;max-width:calc(100vw - 32px)}
+.toast.show{transform:translate(-50%,0)}
+.loading{text-align:center;color:var(--muted);padding:60px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>期末暴衝 <span class="fire">🔥</span></h1>
+  <p class="sub" id="sub">共筆讀書進度・即時更新</p>
+  <div id="app"><div class="loading">載入中…</div></div>
+
+  <section class="card" id="comments">
+    <h2>💬 留言督促</h2>
+    <div id="giscus-box"></div>
+  </section>
+
+  <footer>
+    <span id="updated"></span><br>
+    <button id="loginBtn">我是本人</button>
+  </footer>
+</div>
+
+<div class="ownerbar"><span>✏️ 編輯模式・點任一冊更新</span><button id="examBtn">考試日期</button><button id="logoutBtn">登出</button></div>
+<div class="toast" id="toast"></div>
+
+<dialog id="editDlg"><form method="dialog" class="dlg" id="editForm">
+  <h3 id="editTitle"></h3>
+  <p id="editNow"></p>
+  <div class="levels" id="levelBtns"></div>
+  <textarea id="editNote" placeholder="備註（選填）：例如 讀到 p.32、肌肉起止點還不熟"></textarea>
+  <div class="row"><button class="btn" value="cancel" formnovalidate>取消</button><button class="btn primary" id="editSave" value="save">儲存</button></div>
+</form></dialog>
+
+<dialog id="loginDlg"><form method="dialog" class="dlg" id="loginForm">
+  <h3>本人登入</h3>
+  <p>貼上 GitHub Fine-grained token（只開這個 repo 的 Contents 讀寫權限）。token 只存在這台裝置的瀏覽器裡。</p>
+  <input type="password" id="tokenInput" placeholder="github_pat_…" autocomplete="off">
+  <div class="small">設定方式見 README。不要在公用電腦登入。</div>
+  <div class="row"><button class="btn" value="cancel" formnovalidate>取消</button><button class="btn primary" id="loginSave" value="save">登入</button></div>
+</form></dialog>
+
+<dialog id="examDlg"><form method="dialog" class="dlg" id="examForm">
+  <h3>設定考試日期</h3>
+  <p>每科分開設定。會顯示倒數，並算出每天要讀幾冊才讀得完。不考的科目留空即可。</p>
+  <div class="exam-list" id="examList"></div>
+  <div class="row"><button class="btn" value="cancel" formnovalidate>取消</button><button class="btn primary" id="examSave" value="save">儲存</button></div>
+</form></dialog>
+
+<script>
+/* ====== 設定區：部署前只需要改這裡 ====== */
+const CONFIG = {
+  name: '我',          // 你的名字或暱稱，會顯示在網站上
+  owner: '',           // GitHub 帳號（放在 xxx.github.io 時可留空，自動判斷）
+  repo: '',            // repo 名稱（同上，可留空）
+  branch: 'main',
+  giscus: {            // 到 https://giscus.app 產生後，把四個值貼進來
+    repo: '',          // 例如 'yourname/study'
+    repoId: '',        // 例如 'R_kgDOxxxxxx'
+    category: '',      // 例如 'Announcements'
+    categoryId: '',    // 例如 'DIC_kwDOxxxxxx'
+  },
+};
+/* ======================================= */
+
+const LEVELS = [
+  { label: '未開始', short: '—' },
+  { label: '讀到一半', short: '½' },
+  { label: '一讀完', short: '一讀' },
+  { label: '二讀完', short: '二讀' },
+  { label: '三讀完', short: '三讀' },
+];
+
+(function detectRepo(){
+  const h = location.hostname;
+  if (!h.endsWith('.github.io')) return;
+  if (!CONFIG.owner) CONFIG.owner = h.replace('.github.io', '');
+  if (!CONFIG.repo) {
+    const seg = location.pathname.split('/').filter(Boolean)[0];
+    CONFIG.repo = seg && !seg.includes('.') ? seg : h;
+  }
+})();
+
+let DATA = null;
+let TOKEN = '';
+try { TOKEN = localStorage.getItem('gh_token') || ''; } catch(e) {}
+let logShown = 15;
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const k = (s, v) => `${s}-${v}`;
+const lv = (s, v) => (DATA.progress && DATA.progress[k(s, v)]) || 0;
+const vols = sub => Array.from({length: sub.to - sub.from + 1}, (_, i) => sub.from + i);
+const dayKey = t => new Date(t).toLocaleDateString('sv-SE', { timeZone: 'Asia/Taipei' });
+const subjName = id => (DATA.subjects.find(s => s.id === id) || {}).name || id;
+const who = () => CONFIG.name || '我';
+const DAY = 86400000;
+
+function rel(t){
+  const s = (Date.now() - new Date(t)) / 1000;
+  if (s < 60) return '剛剛';
+  if (s < 3600) return Math.floor(s / 60) + ' 分鐘前';
+  if (s < 86400) return Math.floor(s / 3600) + ' 小時前';
+  const d = Math.floor(s / 86400);
+  return d < 30 ? d + ' 天前' : dayKey(t);
+}
+function toast(msg, ms = 2600){
+  const el = $('#toast'); el.textContent = msg; el.classList.add('show');
+  clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove('show'), ms);
+}
+
+/* ---------- GitHub API ---------- */
+const api = p => `https://api.github.com/repos/${CONFIG.owner}/${CONFIG.repo}${p}`;
+const hdrs = (extra = {}) => Object.assign(
+  { Accept: 'application/vnd.github+json' },
+  TOKEN ? { Authorization: `Bearer ${TOKEN}` } : {}, extra);
+const b64enc = str => { const b = new TextEncoder().encode(str); let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); };
+const b64dec = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\n/g, '')), c => c.charCodeAt(0)));
+
+async function loadData(){
+  if (CONFIG.owner && CONFIG.repo) {
+    try {
+      const r = await fetch(api(`/contents/data.json?ref=${CONFIG.branch}&t=${Date.now()}`),
+        { headers: hdrs({ Accept: 'application/vnd.github.raw+json' }), cache: 'no-store' });
+      if (r.ok) return await r.json();
+    } catch (e) {}
+  }
+  const r = await fetch('data.json?t=' + Date.now(), { cache: 'no-store' });
+  return r.json();
+}
+
+// 讀最新版 → 套用修改 → commit，避免多裝置互相覆蓋
+async function saveChange(mutate, message){
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const m = await fetch(api(`/contents/data.json?ref=${CONFIG.branch}&t=${Date.now()}`), { headers: hdrs(), cache: 'no-store' });
+    if (!m.ok) throw new Error(m.status === 401 ? 'token 無效或過期' : `讀取失敗 (${m.status})`);
+    const meta = await m.json();
+    const data = JSON.parse(b64dec(meta.content));
+    mutate(data);
+    const r = await fetch(api('/contents/data.json'), {
+      method: 'PUT', headers: hdrs({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ message, content: b64enc(JSON.stringify(data, null, 2) + '\n'), sha: meta.sha, branch: CONFIG.branch }),
+    });
+    if (r.ok) return data;
+    if (r.status === 409 && attempt === 0) continue;
+    throw new Error(r.status === 403 || r.status === 404 ? 'token 沒有這個 repo 的寫入權限' : `儲存失敗 (${r.status})`);
+  }
+}
+
+/* ---------- 計算 ---------- */
+function stats(){
+  let total = 0, score = 0, first = 0, second = 0, third = 0;
+  DATA.subjects.forEach(s => vols(s).forEach(v => {
+    const l = lv(s.id, v); total++;
+    score += l >= 2 ? 1 : l === 1 ? .5 : 0;
+    if (l >= 2) first++; if (l >= 3) second++; if (l >= 4) third++;
+  }));
+  return { total, first, second, third, pct: total ? Math.round(score / total * 100) : 0, remainFirst: total - first };
+}
+function subjStats(s){
+  const vs = vols(s); let score = 0, first = 0;
+  vs.forEach(v => { const l = lv(s.id, v); score += l >= 2 ? 1 : l === 1 ? .5 : 0; if (l >= 2) first++; });
+  return { pct: Math.round(score / vs.length * 100), first, n: vs.length };
+}
+const examOf = s => s.examDate || DATA.examDate || '';
+const daysUntil = date => Math.round((new Date(date + 'T00:00:00+08:00') - new Date(dayKey(Date.now()) + 'T00:00:00+08:00')) / DAY);
+const fmtPace = x => x >= 1 ? x.toFixed(1) : x.toFixed(2);
+function streak(){
+  const days = new Set((DATA.log || []).map(e => dayKey(e.t)));
+  let d = new Date(dayKey(Date.now()) + 'T00:00:00Z');
+  const key = x => x.toISOString().slice(0, 10);
+  if (!days.has(key(d))) d = new Date(d - DAY);
+  let n = 0; while (days.has(key(d))) { n++; d = new Date(d - DAY); }
+  return n;
+}
+
+/* ---------- 畫面 ---------- */
+function render(){
+  const st = stats();
+  const log = DATA.log || [];
+  const last = log.length ? log[log.length - 1].t : null;
+  const today = dayKey(Date.now());
+  const todayCount = log.filter(e => dayKey(e.t) === today).length;
+  const gap = last ? Math.floor((Date.now() - new Date(last)) / DAY) : null;
+
+  $('#sub').textContent = `${who()}的期末共筆進度・共 ${st.total} 冊`;
+
+  let banner = '';
+  if (!last) banner = `<div class="banner nag">😶 還沒有任何進度…大家快去<a href="#comments">留言區</a>叫${esc(who())}開始讀！</div>`;
+  else if (todayCount) banner = `<div class="banner good">✅ 今天有在讀！已更新 ${todayCount} 筆進度</div>`;
+  else if (gap >= 2) banner = `<div class="banner nag">🚨 已經 ${gap} 天沒更新進度了，大家快去<a href="#comments">留言區</a>罵醒${esc(who())}！</div>`;
+  else banner = `<div class="banner nag">⏰ 今天還沒更新進度喔</div>`;
+
+  const C = 2 * Math.PI * 56;
+  const exams = DATA.subjects.filter(examOf).map(s => ({ s, date: examOf(s), days: daysUntil(examOf(s)), ss: subjStats(s) }))
+    .sort((a, b) => (a.days < 0) - (b.days < 0) || a.date.localeCompare(b.date));
+  let countdown = '';
+  if (exams.length) {
+    const rows = exams.map(({ s, date, days, ss }) => {
+      const remain = ss.n - ss.first;
+      let d, pace = '';
+      if (days > 0) {
+        d = `還有 <b>${days}</b> 天`;
+        pace = remain ? `剩 ${remain} 冊沒一讀・每天要讀 <b style="font-size:14px">${fmtPace(remain / days)}</b> 冊` : '一讀全部完成，衝二讀！';
+      } else if (days === 0) d = '<b>今天考！加油！！</b>';
+      else d = '已考完 🎉';
+      return `<div class="cd-row${days < 0 ? ' past' : ''}"><span class="nm">${esc(s.name)}<small>${esc(date.slice(5).replace('-', '/'))}</small></span><span class="d">${d}</span>${pace ? `<span class="pace">${pace}</span>` : ''}</div>`;
+    }).join('');
+    countdown = `<div class="countdown">${rows}</div>`;
+  }
+
+  const legend = LEVELS.map((L, i) => `<span><i style="background:var(--l${i})"></i>${L.label}</span>`).join('');
+
+  const subjects = DATA.subjects.map(s => {
+    const ss = subjStats(s);
+    const chips = vols(s).map(v => {
+      const l = lv(s.id, v);
+      return `<button class="vol l${l}" data-s="${esc(s.id)}" data-v="${v}" aria-label="${esc(s.name)} 第${v}冊 ${LEVELS[l].label}"><b>${v}</b><small>${LEVELS[l].short}</small></button>`;
+    }).join('');
+    return `<section class="card">
+      <div class="subj-head"><h2>${esc(s.name)} <span class="meta">第 ${s.from}–${s.to} 冊</span></h2><span class="meta">一讀 ${ss.first}/${ss.n}・${ss.pct}%</span></div>
+      ${(() => { const ex = examOf(s); if (!ex) return ''; const d = daysUntil(ex);
+        return `<span class="subj-exam">📅 ${d > 0 ? `${d} 天後考（${ex.slice(5).replace('-', '/')}）` : d === 0 ? '今天考！' : '已考完'}</span>`; })()}
+      <div class="bar"><i style="width:${ss.pct}%"></i></div>
+      <div class="vols">${chips}</div>
+    </section>`;
+  }).join('');
+
+  // 熱力圖：最近 16 週
+  const counts = {};
+  log.forEach(e => { const d = dayKey(e.t); counts[d] = (counts[d] || 0) + 1; });
+  const base = new Date(today + 'T00:00:00Z');
+  const start = new Date(base - (base.getUTCDay() + 7 * 15) * DAY);
+  let cells = '';
+  for (let d = start; d <= base; d = new Date(+d + DAY)) {
+    const key = d.toISOString().slice(0, 10), c = counts[key] || 0;
+    cells += `<i class="${c >= 3 ? 'h3' : c === 2 ? 'h2' : c === 1 ? 'h1' : ''}${key === today ? ' today' : ''}" title="${key}：${c} 筆"></i>`;
+  }
+  const activeDays = Object.keys(counts).length;
+
+  const items = log.slice().reverse().slice(0, logShown).map(e => {
+    const isNote = e.from === e.to;
+    const what = e.v == null
+      ? '📝 讀書筆記'
+      : `${esc(subjName(e.s))} 第${e.v}冊　${isNote ? `<span class="arrow">${LEVELS[e.to].label}・進度筆記</span>` : `${LEVELS[e.from].label} <span class="arrow">→</span> ${LEVELS[e.to].label}`}`;
+    return `<li><span class="dot" style="background:var(--l${Math.max(1, e.to || 1)})"></span><div>
+      <div class="what">${what}</div>
+      ${e.note ? `<div class="note">${esc(e.note)}</div>` : ''}
+      <div class="when">${rel(e.t)}・${new Date(e.t).toLocaleString('zh-TW', { timeZone: 'Asia/Taipei', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false })}</div>
+    </div></li>`;
+  }).join('');
+
+  $('#app').innerHTML = `
+    ${banner}
+    <section class="card">
+      <div class="overview">
+        <div class="ring">
+          <svg width="132" height="132" viewBox="0 0 132 132">
+            <circle cx="66" cy="66" r="56" fill="none" stroke="var(--l0)" stroke-width="14"/>
+            <circle cx="66" cy="66" r="56" fill="none" stroke="var(--accent)" stroke-width="14" stroke-linecap="round"
+              stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - st.pct / 100)}" style="transition:stroke-dashoffset .8s"/>
+          </svg>
+          <div class="num"><b>${st.pct}%</b><span>一讀進度</span></div>
+        </div>
+        <div class="stats">
+          <div class="stat"><b>${st.first}<small style="font-size:14px;color:var(--muted)">/${st.total}</small></b><span>一讀完成</span></div>
+          <div class="stat"><b>${st.second}</b><span>二讀完成</span></div>
+          <div class="stat"><b>${st.third}</b><span>三讀完成</span></div>
+          <div class="stat"><b>${streak()}<small style="font-size:14px;color:var(--muted)"> 天</small></b><span>連續讀書</span></div>
+        </div>
+      </div>
+      ${countdown}
+    </section>
+    <div class="legend">${legend}</div>
+    ${subjects}
+    <section class="card">
+      <h2>📅 讀書熱力圖</h2>
+      <div class="heat-wrap"><div class="heat">${cells}</div></div>
+      <div class="heat-note">最近 16 週・共 ${activeDays} 天有更新紀錄・每格一天，顏色越深更新越多</div>
+    </section>
+    <section class="card">
+      <h2>🕘 過去紀錄</h2>
+      ${items ? `<ul class="tl">${items}</ul>` : '<div class="empty">還沒有紀錄</div>'}
+      ${log.length > logShown ? `<button class="more" id="moreBtn">顯示更多（還有 ${log.length - logShown} 筆）</button>` : ''}
+    </section>`;
+
+  $('#updated').textContent = last ? `最後更新：${rel(last)}` : '';
+  const more = $('#moreBtn'); if (more) more.onclick = () => { logShown += 30; render(); };
+}
+
+/* ---------- 互動 ---------- */
+let editing = null, chosen = 0;
+document.addEventListener('click', e => {
+  const b = e.target.closest('.vol'); if (!b) return;
+  const s = b.dataset.s, v = +b.dataset.v, l = lv(s, v);
+  if (!document.body.classList.contains('owner')) {
+    const lastE = (DATA.log || []).filter(x => x.s === s && x.v === v).pop();
+    toast(`${subjName(s)} 第${v}冊：${LEVELS[l].label}${lastE ? `（${rel(lastE.t)}更新）` : ''}`);
+    return;
+  }
+  editing = { s, v }; chosen = l;
+  $('#editTitle').textContent = `${subjName(s)} 第${v}冊`;
+  $('#editNow').textContent = `目前：${LEVELS[l].label}`;
+  $('#editNote').value = '';
+  drawLevels();
+  $('#editDlg').showModal();
+});
+function drawLevels(){
+  $('#levelBtns').innerHTML = LEVELS.map((L, i) =>
+    `<button type="button" data-l="${i}" class="${i === chosen ? 'sel' : ''}" style="background:var(--l${i});color:var(--t${i})">${L.label}</button>`).join('');
+}
+$('#levelBtns').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; chosen = +b.dataset.l; drawLevels(); });
+
+$('#editForm').addEventListener('submit', async e => {
+  if (e.submitter && e.submitter.value !== 'save') return;
+  e.preventDefault();
+  const { s, v } = editing, note = $('#editNote').value.trim(), from = lv(s, v), to = chosen;
+  if (from === to && !note) { toast('狀態沒變，可以寫個備註當作進度筆記'); return; }
+  const btn = $('#editSave'); btn.disabled = true; btn.textContent = '儲存中…';
+  try {
+    DATA = await saveChange(d => {
+      d.progress = d.progress || {}; d.log = d.log || [];
+      const f = d.progress[k(s, v)] || 0;
+      if (to === 0) delete d.progress[k(s, v)]; else d.progress[k(s, v)] = to;
+      d.log.push({ t: new Date().toISOString(), s, v, from: f, to, ...(note ? { note } : {}) });
+    }, `${subjName(s)} 第${v}冊：${LEVELS[from].label} → ${LEVELS[to].label}${note ? '｜' + note : ''}`);
+    $('#editDlg').close(); render(); toast('已更新 ✅ 大家馬上看得到');
+  } catch (err) { toast('❌ ' + err.message, 4000); }
+  btn.disabled = false; btn.textContent = '儲存';
+});
+
+$('#loginBtn').onclick = () => {
+  if (!CONFIG.owner || !CONFIG.repo) { toast('請先在 index.html 的 CONFIG 填 owner / repo', 4000); return; }
+  $('#tokenInput').value = ''; $('#loginDlg').showModal();
+};
+$('#loginForm').addEventListener('submit', async e => {
+  if (e.submitter && e.submitter.value !== 'save') return;
+  e.preventDefault();
+  const t = $('#tokenInput').value.trim(); if (!t) return;
+  const btn = $('#loginSave'); btn.disabled = true;
+  try {
+    const r = await fetch(api(''), { headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${t}` } });
+    if (!r.ok) throw new Error('token 無效，或沒有這個 repo 的權限');
+    TOKEN = t; try { localStorage.setItem('gh_token', t); } catch (e) {}
+    $('#loginDlg').close(); setOwner(true); toast('登入成功，點任一冊就能更新');
+  } catch (err) { toast('❌ ' + err.message, 4000); }
+  btn.disabled = false;
+});
+$('#logoutBtn').onclick = () => { TOKEN = ''; try { localStorage.removeItem('gh_token'); } catch (e) {} setOwner(false); toast('已登出'); };
+$('#examBtn').onclick = () => {
+  $('#examList').innerHTML = DATA.subjects.map((sub, i) =>
+    `<label>${esc(sub.name)}<input type="date" data-i="${i}" value="${esc(examOf(sub))}"></label>`).join('');
+  $('#examDlg').showModal();
+};
+$('#examForm').addEventListener('submit', async e => {
+  if (e.submitter && e.submitter.value !== 'save') return;
+  e.preventDefault();
+  const vals = {};
+  document.querySelectorAll('#examList input').forEach(inp => { vals[DATA.subjects[+inp.dataset.i].id] = inp.value; });
+  const btn = $('#examSave'); btn.disabled = true;
+  try {
+    DATA = await saveChange(d => {
+      d.subjects.forEach(sub => { if (sub.id in vals) { if (vals[sub.id]) sub.examDate = vals[sub.id]; else delete sub.examDate; } });
+      delete d.examDate;
+    }, '設定考試日期：' + DATA.subjects.map(sub => `${sub.name} ${vals[sub.id] || '—'}`).join('、'));
+    $('#examDlg').close(); render(); toast('考試日期已更新');
+  } catch (err) { toast('❌ ' + err.message, 4000); }
+  btn.disabled = false;
+});
+function setOwner(on){ document.body.classList.toggle('owner', on); $('#loginBtn').style.display = on ? 'none' : ''; }
+
+/* ---------- 留言區 (giscus) ---------- */
+function mountGiscus(){
+  const g = CONFIG.giscus, box = $('#giscus-box');
+  if (!g.repo || !g.repoId || !g.categoryId) {
+    box.innerHTML = `<div class="giscus-hint">留言區還沒設定：到 <a href="https://giscus.app/zh-TW" target="_blank" rel="noopener">giscus.app</a> 產生設定後，填進 <code>index.html</code> 的 <code>CONFIG.giscus</code>。</div>`;
+    return;
+  }
+  const s = document.createElement('script');
+  s.src = 'https://giscus.app/client.js'; s.async = true; s.crossOrigin = 'anonymous';
+  Object.entries({
+    repo: g.repo, 'repo-id': g.repoId, category: g.category, 'category-id': g.categoryId,
+    mapping: 'specific', term: '讀書進度留言板', strict: '0', 'reactions-enabled': '1',
+    'emit-metadata': '0', 'input-position': 'top', theme: 'preferred_color_scheme', lang: 'zh-TW', loading: 'lazy',
+  }).forEach(([a, v]) => s.setAttribute('data-' + a, v));
+  box.appendChild(s);
+}
+
+/* ---------- 啟動 ---------- */
+(async () => {
+  try { DATA = await loadData(); }
+  catch (e) { $('#app').innerHTML = '<div class="loading">讀不到 data.json 😵</div>'; return; }
+  render(); mountGiscus();
+  if (TOKEN) setOwner(true);
+  setInterval(() => { if (!document.querySelector('dialog[open]')) loadData().then(d => { DATA = d; render(); }).catch(() => {}); }, 120000);
+})();
+</script>
+</body>
+</html>

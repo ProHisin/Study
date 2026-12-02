@@ -1,0 +1,34 @@
+{
+  "subjects": [
+    {
+      "id": "histo",
+      "name": "組織",
+      "from": 7,
+      "to": 14,
+      "examDate": ""
+    },
+    {
+      "id": "anat",
+      "name": "大體解剖",
+      "from": 9,
+      "to": 21,
+      "examDate": ""
+    },
+    {
+      "id": "physio",
+      "name": "生理",
+      "from": 10,
+      "to": 15,
+      "examDate": ""
+    },
+    {
+      "id": "embryo",
+      "name": "胚胎",
+      "from": 1,
+      "to": 9,
+      "examDate": ""
+    }
+  ],
+  "progress": {},
+  "log": []
+}
