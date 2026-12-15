@@ -183,14 +183,6 @@ textarea{min-height:72px;resize:vertical}
   <div class="row"><button class="btn" value="cancel" formnovalidate>取消</button><button class="btn primary" id="editSave" value="save">儲存</button></div>
 </form></dialog>
 
-<dialog id="loginDlg"><form method="dialog" class="dlg" id="loginForm">
-  <h3>本人登入</h3>
-  <p>貼上 GitHub Fine-grained token（只開這個 repo 的 Contents 讀寫權限）。token 只存在這台裝置的瀏覽器裡。</p>
-  <input type="password" id="tokenInput" placeholder="github_pat_…" autocomplete="off">
-  <div class="small">設定方式見 README。不要在公用電腦登入。</div>
-  <div class="row"><button class="btn" value="cancel" formnovalidate>取消</button><button class="btn primary" id="loginSave" value="save">登入</button></div>
-</form></dialog>
-
 <dialog id="examDlg"><form method="dialog" class="dlg" id="examForm">
   <h3>設定考試日期</h3>
   <p>每科分開設定。會顯示倒數，並算出每天要讀幾冊才讀得完。不考的科目留空即可。</p>
@@ -233,8 +225,8 @@ const LEVELS = [
 })();
 
 let DATA = null;
-let TOKEN = '';
-try { TOKEN = localStorage.getItem('gh_token') || ''; } catch(e) {}
+// 舊的 GitHub token 登入已經不用了，清掉存在瀏覽器裡的 token
+try { localStorage.removeItem('gh_token'); } catch(e) {}
 let logShown = 15;
 
 const $ = s => document.querySelector(s);
@@ -260,42 +252,23 @@ function toast(msg, ms = 2600){
   clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove('show'), ms);
 }
 
-/* ---------- GitHub API ---------- */
-const api = p => `https://api.github.com/repos/${CONFIG.owner}/${CONFIG.repo}${p}`;
-const hdrs = (extra = {}) => Object.assign(
-  { Accept: 'application/vnd.github+json' },
-  TOKEN ? { Authorization: `Bearer ${TOKEN}` } : {}, extra);
-const b64enc = str => { const b = new TextEncoder().encode(str); let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); };
-const b64dec = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\n/g, '')), c => c.charCodeAt(0)));
-
+/* ---------- 資料：Firestore 的 site/study（主網站的 /auth.js），還沒有的話讀舊的 data.json ---------- */
+const DOC = 'study';
 async function loadData(){
-  if (CONFIG.owner && CONFIG.repo) {
-    try {
-      const r = await fetch(api(`/contents/data.json?ref=${CONFIG.branch}&t=${Date.now()}`),
-        { headers: hdrs({ Accept: 'application/vnd.github.raw+json' }), cache: 'no-store' });
-      if (r.ok) return await r.json();
-    } catch (e) {}
-  }
-  const r = await fetch('data.json?t=' + Date.now(), { cache: 'no-store' });
-  return r.json();
+  const d = window.siteLoadDoc ? await siteLoadDoc(DOC, 'data.json')
+    : await fetch('data.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json());
+  if (!d) throw new Error('no data');
+  return d;
 }
 
-// 讀最新版 → 套用修改 → commit，避免多裝置互相覆蓋
+// 讀最新版 → 套用修改 → 存回 Firestore（只有站長的 Google 帳號有寫入權限）
 async function saveChange(mutate, message){
-  for (let attempt = 0; attempt < 2; attempt++) {
-    const m = await fetch(api(`/contents/data.json?ref=${CONFIG.branch}&t=${Date.now()}`), { headers: hdrs(), cache: 'no-store' });
-    if (!m.ok) throw new Error(m.status === 401 ? 'token 無效或過期' : `讀取失敗 (${m.status})`);
-    const meta = await m.json();
-    const data = JSON.parse(b64dec(meta.content));
-    mutate(data);
-    const r = await fetch(api('/contents/data.json'), {
-      method: 'PUT', headers: hdrs({ 'Content-Type': 'application/json' }),
-      body: JSON.stringify({ message, content: b64enc(JSON.stringify(data, null, 2) + '\n'), sha: meta.sha, branch: CONFIG.branch }),
-    });
-    if (r.ok) return data;
-    if (r.status === 409 && attempt === 0) continue;
-    throw new Error(r.status === 403 || r.status === 404 ? 'token 沒有這個 repo 的寫入權限' : `儲存失敗 (${r.status})`);
-  }
+  if (!window.siteAuth || !window.siteAuth.isOwner) throw new Error('請先用站長的 Google 帳號登入');
+  const data = await loadData();
+  mutate(data);
+  try { await window.siteAuth.saveDoc(DOC, data); }
+  catch (e) { throw new Error(`儲存失敗 (${e.status || e.message})`); }
+  return data;
 }
 
 /* ---------- 計算 ---------- */
@@ -480,24 +453,22 @@ $('#editForm').addEventListener('submit', async e => {
   btn.disabled = false; btn.textContent = '儲存';
 });
 
-$('#loginBtn').onclick = () => {
-  if (!CONFIG.owner || !CONFIG.repo) { toast('請先在 index.html 的 CONFIG 填 owner / repo', 4000); return; }
-  $('#tokenInput').value = ''; $('#loginDlg').showModal();
+$('#loginBtn').onclick = async () => {
+  const sa = window.siteAuth;
+  if (!sa) { toast('登入功能載入中，請稍後再試', 3000); return; }
+  if (sa.user && !sa.isOwner) { toast('這個 Google 帳號不是站長，不能編輯', 4000); return; }
+  await sa.signIn();
 };
-$('#loginForm').addEventListener('submit', async e => {
-  if (e.submitter && e.submitter.value !== 'save') return;
-  e.preventDefault();
-  const t = $('#tokenInput').value.trim(); if (!t) return;
-  const btn = $('#loginSave'); btn.disabled = true;
-  try {
-    const r = await fetch(api(''), { headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${t}` } });
-    if (!r.ok) throw new Error('token 無效，或沒有這個 repo 的權限');
-    TOKEN = t; try { localStorage.setItem('gh_token', t); } catch (e) {}
-    $('#loginDlg').close(); setOwner(true); toast('登入成功，點任一冊就能更新');
-  } catch (err) { toast('❌ ' + err.message, 4000); }
-  btn.disabled = false;
+$('#logoutBtn').onclick = () => { if (window.siteAuth) window.siteAuth.signOut(); };
+// Google 登入狀態改變（右上角按鈕或這頁的「我是本人」）
+let authSeen = false;
+document.addEventListener('site-auth', () => {
+  const on = !!(window.siteAuth && window.siteAuth.isOwner), first = !authSeen;
+  authSeen = true;
+  if (on === document.body.classList.contains('owner')) return;
+  setOwner(on);
+  if (!first) toast(on ? '登入成功，點任一冊就能更新' : '已登出');
 });
-$('#logoutBtn').onclick = () => { TOKEN = ''; try { localStorage.removeItem('gh_token'); } catch (e) {} setOwner(false); toast('已登出'); };
 $('#examBtn').onclick = () => {
   $('#examList').innerHTML = DATA.subjects.map((sub, i) =>
     `<label>${esc(sub.name)}<input type="date" data-i="${i}" value="${esc(examOf(sub))}"></label>`).join('');
@@ -542,7 +513,7 @@ function mountGiscus(){
   try { DATA = await loadData(); }
   catch (e) { $('#app').innerHTML = '<div class="loading">讀不到 data.json 😵</div>'; return; }
   render(); mountGiscus();
-  if (TOKEN) setOwner(true);
+  if (window.siteAuth && window.siteAuth.isOwner) setOwner(true);
   setInterval(() => { if (!document.querySelector('dialog[open]')) loadData().then(d => { DATA = d; render(); }).catch(() => {}); }, 120000);
 })();
 </script>
