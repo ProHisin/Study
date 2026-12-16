@@ -255,6 +255,9 @@ function toast(msg, ms = 2600){
 /* ---------- 資料：Firestore 的 site/study（主網站的 /auth.js），還沒有的話讀舊的 data.json ---------- */
 const DOC = 'study';
 async function loadData(){
+  // /auth.js 是 module，會比這段晚執行；頁面剛打開時先等它載入，不然會讀到舊的 data.json
+  if (!window.siteLoadDoc && document.readyState === 'loading')
+    await new Promise(r => document.addEventListener('DOMContentLoaded', r, { once: true }));
   const d = window.siteLoadDoc ? await siteLoadDoc(DOC, 'data.json')
     : await fetch('data.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json());
   if (!d) throw new Error('no data');
